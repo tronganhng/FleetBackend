@@ -205,7 +205,7 @@ public sealed class ElevatorTraversalTests
         var executors = new TaskExecuteManager(robots, fleet.Map, tasks, fleet.Elevators,
             fleet.Traffic, fleet.Gateway, fleet.Json, fleet.Resolver, fleet.Store,
             Microsoft.Extensions.Options.Options.Create(fleet.Options));
-        var task = tasks.CreateTask(new() { PickupLocation = "room3", Destination = "room3" });
+        var task = tasks.CreateTask(new() { PickupLocation = "room4", Destination = "room4" });
         tasks.AssignTaskToRobot(task, robots.GetRobot("R1")!.State);
         executors.ExecuteTask(task);
         await fleet.Next(SocketMessageType.ChangeRobotStatus);
@@ -247,7 +247,7 @@ public sealed class ElevatorTraversalTests
         using var executors = new TaskExecuteManager(robots, fleet.Map, tasks, fleet.Elevators,
             fleet.Traffic, fleet.Gateway, fleet.Json, fleet.Resolver, fleet.Store,
             Microsoft.Extensions.Options.Options.Create(fleet.Options));
-        var task = tasks.CreateTask(new() { PickupLocation = "room3", Destination = "room3" });
+        var task = tasks.CreateTask(new() { PickupLocation = "room4", Destination = "room4" });
         tasks.AssignTaskToRobot(task, robot.State);
         executors.ExecuteTask(task);
         await fleet.Next(SocketMessageType.ChangeRobotStatus);
@@ -309,7 +309,7 @@ public sealed class ElevatorTraversalTests
             Type = SocketMessageType.RobotArrived, RobotId = "R1", ConnectionId = connection
         }, fleet.Json);
 
-        var task = tasks.CreateTask(new() { PickupLocation = "room3", Destination = "room3" });
+        var task = tasks.CreateTask(new() { PickupLocation = "room4", Destination = "room4" });
         tasks.AssignTaskToRobot(task, robot.State);
         executors.ExecuteTask(task);
         await fleet.Next(SocketMessageType.ChangeRobotStatus);
@@ -341,14 +341,14 @@ public sealed class ElevatorTraversalTests
         await Arrive();
         await fleet.Command("CLOSE_DOOR");
         fleet.Transport.Receive(2, "DOOR_CLOSED");
-        await fleet.Move("R1", fleet.Map.Graph.GetNode("room3").Position);
+        await fleet.Move("R1", fleet.Map.Graph.GetNode("room4").Position);
         Assert.Empty(fleet.Store.GetAll());
         await Arrive();
-        await fleet.Move("R1", fleet.Map.Graph.GetNode("room3").MapPoints[0].Position, fleet.Map.Graph.GetNode("room3").MapPoints[0].Yaw);
+        await fleet.Move("R1", fleet.Map.Graph.GetNode("room4").MapPoints[0].Position, fleet.Map.Graph.GetNode("room4").MapPoints[0].Yaw);
         await Arrive();
-        await fleet.Move("R1", fleet.Map.Graph.GetNode("room3").Position);
+        await fleet.Move("R1", fleet.Map.Graph.GetNode("room4").Position);
         await Arrive();
-        await fleet.Move("R1", fleet.Map.Graph.GetNode("room3").MapPoints[0].Position, fleet.Map.Graph.GetNode("room3").MapPoints[0].Yaw);
+        await fleet.Move("R1", fleet.Map.Graph.GetNode("room4").MapPoints[0].Position, fleet.Map.Graph.GetNode("room4").MapPoints[0].Yaw);
         await Arrive();
         Assert.Equal(FleetBackend.Models.TaskStatus.Completed, task.Status);
         Assert.Equal(RobotStatus.Idle, robot.State.Status);

@@ -20,6 +20,12 @@ public class CostCaculator : ICostCaculator
     public float GetCost(DeliveryTask task, RobotStateDto robot)
     {
         float distance = DistanceCost(task, robot);
+        if (!float.IsFinite(distance))
+        {
+            Logger.Log($"Total Cost {robot.RobotId}: unreachable");
+            return float.PositiveInfinity;
+        }
+
         float battery = BatteryCost(robot);
 
         float totalCost = distance + battery;
@@ -33,9 +39,11 @@ public class CostCaculator : ICostCaculator
     {
         var robotNode = _mapManager.Graph.GetRobotNode(robot);
 
-        if (robotNode == null) return float.MaxValue;
+        if (robotNode == null) return float.PositiveInfinity;
 
         float distance = _pathFinder.GetShortestDistance(robotNode.NodeName, task.PickupLocation);
+
+        if (!float.IsFinite(distance) || distance < 0f) return float.PositiveInfinity;
 
         float cost = Math.Clamp(distance / 10f, 0, 1);
 
