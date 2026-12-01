@@ -23,7 +23,7 @@ namespace FleetBackend.Services
             var idleRobots = _robotManager.GetAllRobots().Where(r => r.State.Status == RobotStatus.Idle);
             foreach (var robot in idleRobots)
             {
-                if (robot.State.Battery <= 50)
+                if (robot.State.Battery <= 20)
                 {
                     robot.TryGoToChargingDock();
                     robot.ChangeStatus(RobotStatus.Charging);

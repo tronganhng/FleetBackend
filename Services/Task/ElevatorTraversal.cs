@@ -71,6 +71,7 @@ public sealed class ElevatorTraversal : IDisposable
             if (_step != Step.ChangingMap || requestId != _floorRequestId ||
                 !string.Equals(payload.ElevatorId, _elevatorId, StringComparison.OrdinalIgnoreCase) ||
                 payload.TargetFloor != _destination.Floor) return;
+            Mark(payload.IsReady ? "RobotFloorReady" : "RobotFloorFailed");
             if (payload.IsReady) _floorReady?.TrySetResult();
             else _floorReady?.TrySetException(new InvalidOperationException(payload.ErrorMessage ?? "Robot could not change floor/map."));
         }
@@ -86,7 +87,7 @@ public sealed class ElevatorTraversal : IDisposable
             {
                 EnsureActive();
                 _robot.CurrentNode = _source;
-                _step = Step.WaitingForAccess;
+                _step = Step.WaitingForAccess; Mark(_step);
                 if (_traffic.RequestAccess(_robot.State.RobotId, ResourceId)) _access.TrySetResult();
             }
             await _access.Task.WaitAsync(TimeSpan.FromSeconds(_options.AccessTimeoutSeconds), token);
@@ -97,7 +98,7 @@ public sealed class ElevatorTraversal : IDisposable
                 _traffic.ProtectAccess(_robot.State.RobotId, ResourceId, _adapter.RequiresDoorControl);
                 if (_adapter.RequiresDoorControl && _recovery.IsBlocked(_elevatorId))
                     throw new InvalidOperationException("Elevator requires recovery before another trip.");
-                _step = Step.Pickup;
+                _step = Step.Pickup; Mark(_step);
             }
 
             if (_adapter.RequiresDoorControl)
@@ -181,7 +182,7 @@ public sealed class ElevatorTraversal : IDisposable
         lock (_gate)
         {
             EnsureActive();
-            _step = step;
+            _step = step; Mark(step);
             arrival = _arrival = new(TaskCreationOptions.RunContinuationsAsynchronously);
             send = _robot.MoveToAsync(position, token, yaw: dock?.Yaw);
             if (dock != null) { _robot.CurrentNode = _source; _robot.CurrentDock = dock; }
@@ -200,7 +201,7 @@ public sealed class ElevatorTraversal : IDisposable
         lock (_gate)
         {
             EnsureActive();
-            _step = Step.ChangingMap;
+            _step = Step.ChangingMap; Mark(_step);
             _floorRequestId = Guid.NewGuid().ToString("N");
             ready = _floorReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
             message = new SocketMessage
@@ -237,7 +238,9 @@ public sealed class ElevatorTraversal : IDisposable
         }
     }
 
-    private void SetStep(Step step) { lock (_gate) { EnsureActive(); _step = step; } }
+    private void SetStep(Step step) { lock (_gate) { EnsureActive(); _step = step; Mark(step); } }
+    // Timestamped step trail for Chapter 4 timing; subtract consecutive UTC stamps to get step durations.
+    private void Mark(object what) => Logger.Log($"[ElevStep] {DateTime.UtcNow:O} {_robot.State.RobotId} {what}");
     private void EnsureActive()
     {
         _lifetime.Token.ThrowIfCancellationRequested();
@@ -250,7 +253,7 @@ public sealed class ElevatorTraversal : IDisposable
         lock (_gate)
         {
             if (_step == Step.Finished) return;
-            _step = Step.Finished;
+            _step = Step.Finished; Mark(_step);
             _lifetime.Cancel();
             _traffic.AccessGranted -= OnAccessGranted;
             _adapter.Disconnected -= OnDisconnected;
